@@ -7,19 +7,18 @@ export default function Home() {
   const [pokemons, setPokemons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [recherche, setRecherche] = useState("");
 
   async function charger() {
     setLoading(true);
     setError(null);
 
     try {
-      // Ici le fetch est fait par le navigateur (pas par Node)
       const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=100&offset=0");
       if (!res.ok) throw new Error("Erreur HTTP " + res.status);
 
       const data = await res.json();
 
-      // On extrait l'id depuis l'URL : ".../pokemon/25/" -> 25
       const liste = data.results.map((p) => {
         const id = Number(p.url.split("/").filter(Boolean).pop());
         return {
@@ -41,9 +40,21 @@ export default function Home() {
     charger();
   }, []);
 
+  const pokemonsFiltres = pokemons.filter((p) =>
+    p.nom.toLowerCase().includes(recherche.toLowerCase())
+  );
+
   return (
     <main className={styles.main}>
       <h1 className={styles.title}>Pokémon de 1 à 100</h1>
+
+      <input
+        type="text"
+        className={styles.search}
+        placeholder="Rechercher un Pokémon..."
+        value={recherche}
+        onChange={(e) => setRecherche(e.target.value)}
+      />
 
       {loading && <p>Chargement...</p>}
 
@@ -53,8 +64,10 @@ export default function Home() {
         </p>
       )}
 
+      {!loading && !error && pokemonsFiltres.length === 0 && <p>Aucun Pokémon trouvé.</p>}
+
       <ul className={styles.grid}>
-        {pokemons.map((p) => (
+        {pokemonsFiltres.map((p) => (
           <li key={p.id} className={styles.card}>
             <span className={styles.id}>#{p.id}</span>
             <img src={p.image} alt={p.nom} width={120} height={120} loading="lazy" />
